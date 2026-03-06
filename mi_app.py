@@ -1,51 +1,30 @@
 import streamlit as st
 from google import genai
 
-# --- CONFIGURACIÓN ---
-# REEMPLAZA LO QUE ESTÁ ENTRE COMILLAS CON TU CLAVE DE GOOGLE AI STUDIO
-MI_API_KEY = "AIzaSyD1qhuK2u-SJHXkR54-eJ1d0cmLII35dQ0"
+# Configurar clave API de forma segura (desde Streamlit Secrets)
+try:
+    genai.configure(api_key=st.secrets["AIzaSyD1qhuK2u-SJHXkR54-eJ1d0cmLII35dQ0"])
+except KeyError:
+    st.error("Error: Clave API de Google no encontrada. Configúrala en Streamlit Secrets.")
+    st.stop()  # Detener la app si no hay clave
 
-# Conectamos con el servidor de Google
-client = genai.Client(api_key=MI_API_KEY)
+# Título y elementos básicos (para evitar pantalla vacía)
+st.title("✨ Mi Asistente con Gemini")
+st.subheader("Escribe tu pregunta y obtén una respuesta")
 
-# --- DISEÑO DE LA PÁGINA ---
-st.set_page_config(page_title="Mi Chatbot Inteligente", page_icon="🤖")
-st.title("🤖 Mi Aplicación Gemini")
-st.info("Escribe un mensaje abajo para empezar a chatear.")
+# Entrada del usuario
+pregunta = st.text_input("Tu pregunta aquí:")
 
-# Creamos un "baúl" para guardar los mensajes y que no se borren al recargar
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-
-# Dibujamos en la pantalla los mensajes que ya existen en el "baúl"
-for message in st.session_state.messages:
-    with st.chat_message(message["role"]):
-        st.markdown(message["content"])
-
-# --- LÓGICA DEL CHAT ---
-# Cuando el usuario escribe algo en el cuadro de texto...
-if prompt := st.chat_input("¿En qué puedo ayudarte hoy?"):
-    
-    # 1. Guardamos lo que tú escribiste
-    st.session_state.messages.append({"role": "user", "content": prompt})
-    with st.chat_message("user"):
-        st.markdown(prompt)
-
-    # 2. Le pedimos la respuesta a la Inteligencia Artificial
-    with st.chat_message("assistant"):
+# Procesar la solicitud con indicador de carga
+if pregunta:
+    with st.spinner("⏳ Generando respuesta... Por favor espera"):
         try:
-            # USAMOS EL MODELO 2.0 FLASH (El más rápido y moderno)
-            response = client.models.generate_content(
-                model="gemini-2.0-flash", 
-                contents=prompt
-            )
+            # Configurar el modelo y obtener respuesta
+            modelo = genai.GenerativeModel("gemini-pro")
+            respuesta = modelo.generate_content(pregunta)
             
-            respuesta_texto = response.text
-            st.markdown(respuesta_texto)
-            
-            # 3. Guardamos la respuesta de la IA en el "baúl"
-            st.session_state.messages.append({"role": "assistant", "content": respuesta_texto})
-            
+            # Mostrar la respuesta
+            st.success("Respuesta lista:")
+            st.write(respuesta.text)
         except Exception as e:
-            # Si algo sale mal, aquí nos dirá exactamente qué es
-            st.error(f"Ups, hubo un problema: {e}")
+            st.error(f"Ocurrió un error al obtener la respuesta: {str(e)}")
