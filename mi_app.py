@@ -1,30 +1,40 @@
 import streamlit as st
-from google import genai
+import google.generativeai as genai  # Importación correcta de la librería
 
-# Configurar clave API de forma segura (desde Streamlit Secrets)
+# Configuración segura de la clave API desde Streamlit Secrets
 try:
-    genai.configure(api_key=st.secrets["AIzaSyD1qhuK2u-SJHXkR54-eJ1d0cmLII35dQ0"])
+    genai.configure(api_key=st.secrets["GOOGLE_API_KEY"])
 except KeyError:
-    st.error("Error: Clave API de Google no encontrada. Configúrala en Streamlit Secrets.")
-    st.stop()  # Detener la app si no hay clave
+    st.error("❌ Error: Clave API de Google no encontrada. Verifica que esté configurada en Streamlit Secrets.")
+    st.stop()
 
-# Título y elementos básicos (para evitar pantalla vacía)
-st.title("✨ Mi Asistente con Gemini")
-st.subheader("Escribe tu pregunta y obtén una respuesta")
+# Elementos básicos de la app para evitar pantalla vacía
+st.set_page_config(page_title="Contrato de Renta", page_icon="📝")
+st.title("📝 Generador/Asistente de Contrato de Renta")
+st.subheader("Herramienta para ayudar con tus documentos de renta")
 
 # Entrada del usuario
-pregunta = st.text_input("Tu pregunta aquí:")
+usuario_pregunta = st.text_area(
+    "Escribe tu consulta o lo que necesites del contrato:",
+    placeholder="Ej: ¿Qué cláusulas debe tener un contrato de renta en Ecuador? o Genera un borrador para un departamento en Quito..."
+)
 
-# Procesar la solicitud con indicador de carga
-if pregunta:
-    with st.spinner("⏳ Generando respuesta... Por favor espera"):
+# Procesamiento y respuesta
+if usuario_pregunta:
+    with st.spinner("⏳ Procesando tu solicitud... Un momento por favor"):
         try:
-            # Configurar el modelo y obtener respuesta
-            modelo = genai.GenerativeModel("gemini-pro")
-            respuesta = modelo.generate_content(pregunta)
+            # Configuración del modelo Gemini
+            modelo_gemini = genai.GenerativeModel("gemini-pro")
+            respuesta_modelo = modelo_gemini.generate_content(usuario_pregunta)
             
-            # Mostrar la respuesta
-            st.success("Respuesta lista:")
-            st.write(respuesta.text)
+            # Mostrar resultado
+            st.success("✅ Respuesta lista:")
+            st.write(respuesta_modelo.text)
         except Exception as e:
-            st.error(f"Ocurrió un error al obtener la respuesta: {str(e)}")
+            st.error(f"⚠️ Ocurrió un error al obtener la respuesta: {str(e)}")
+        finally:
+            st.info("💡 Recuerda verificar la información con un profesional del derecho para adaptarla a tu caso específico.")
+
+# Pie de página
+st.markdown("---")
+st.caption("Aplicación desarrollada para uso informativo | Ecuador - Provincia de Pichincha")
